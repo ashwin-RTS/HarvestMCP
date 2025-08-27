@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "harvest": {
+      "command": "node",
+      "args": ["/path/to/your/HarvestMCP/dist/index.js"],
+      "env": {
+        "HARVEST_ACCOUNT_ID": "your_harvest_account_id",
+        "HARVEST_ACCESS_TOKEN": "your_harvest_access_token",
+        "OPENAI_API_KEY": "your_openai_api_key"
+      }
+    }
+  }
+}

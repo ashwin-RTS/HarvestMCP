@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Harvest AI Assistant</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .container {
+        width: 90%;
+        max-width: 800px;
+        height: 90vh;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .header {
+        background: linear-gradient(135deg, #ff6b6b, #4ecdc4);
+        color: white;
+        padding: 20px;
+        text-align: center;
+      }
+
+      .header h1 {
+        font-size: 24px;
+        margin-bottom: 5px;
+      }
+
+      .header p {
+        opacity: 0.9;
+        font-size: 14px;
+      }
+
+      .chat-container {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+        background: #f8f9fa;
+      }
+
+      .message {
+        margin-bottom: 15px;
+        display: flex;
+        align-items: flex-start;
+      }
+
+      .message.user {
+        justify-content: flex-end;
+      }
+
+      .message.bot {
+        justify-content: flex-start;
+      }
+
+      .message-content {
+        max-width: 70%;
+        padding: 12px 16px;
+        border-radius: 18px;
+        font-size: 14px;
+        line-height: 1.4;
+      }
+
+      .message.user .message-content {
+        background: #007aff;
+        color: white;
+        border-bottom-right-radius: 5px;
+      }
+
+      .message.bot .message-content {
+        background: white;
+        border: 1px solid #e0e0e0;
+        border-bottom-left-radius: 5px;
+      }
+
+      .message.bot .message-content strong {
+        color: #ff6b6b;
+      }
+
+      .input-container {
+        padding: 20px;
+        background: white;
+        border-top: 1px solid #e0e0e0;
+        display: flex;
+        gap: 10px;
+      }
+
+      .input-box {
+        flex: 1;
+        padding: 12px 16px;
+        border: 2px solid #e0e0e0;
+        border-radius: 25px;
+        font-size: 14px;
+        outline: none;
+        transition: border-color 0.3s;
+      }
+
+      .input-box:focus {
+        border-color: #007aff;
+      }
+
+      .send-btn {
+        background: #007aff;
+        color: white;
+        border: none;
+        padding: 12px 20px;
+        border-radius: 25px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        transition: background-color 0.3s;
+      }
+
+      .send-btn:hover {
+        background: #0056cc;
+      }
+
+      .send-btn:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+      }
+
+      .loading {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .loading-dots {
+        display: flex;
+        gap: 2px;
+      }
+
+      .loading-dot {
+        width: 4px;
+        height: 4px;
+        background: #666;
+        border-radius: 50%;
+        animation: loading 1.4s infinite both;
+      }
+
+      .loading-dot:nth-child(1) {
+        animation-delay: 0s;
+      }
+      .loading-dot:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      .loading-dot:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+
+      @keyframes loading {
+        0%,
+        80%,
+        100% {
+          opacity: 0.3;
+        }
+        40% {
+          opacity: 1;
+        }
+      }
+
+      .suggestions {
+        padding: 10px 20px;
+        background: #f0f0f0;
+        border-top: 1px solid #e0e0e0;
+      }
+
+      .suggestions h4 {
+        font-size: 12px;
+        color: #666;
+        margin-bottom: 8px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .suggestion-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .suggestion-chip {
+        background: white;
+        border: 1px solid #ddd;
+        padding: 6px 12px;
+        border-radius: 15px;
+        font-size: 12px;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .suggestion-chip:hover {
+        background: #007aff;
+        color: white;
+        border-color: #007aff;
+      }
+
+      .error-message {
+        background: #ffe6e6;
+        border: 1px solid #ffb3b3;
+        color: #cc0000;
+      }
+
+      .success-message {
+        background: #e6f7e6;
+        border: 1px solid #b3e6b3;
+        color: #006600;
+      }
+
+      pre {
+        background: #f5f5f5;
+        padding: 10px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 12px;
+        margin: 8px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>🤖 Harvest AI Assistant</h1>
+        <p>Ask questions about your time tracking or log new entries</p>
+      </div>
+
+      <div class="chat-container" id="chatContainer">
+        <div class="message bot">
+          <div class="message-content">
+            👋 Hi! I'm your Harvest AI assistant. I can help you with:
+            <br /><br />
+            <strong>📊 Time Analysis:</strong> "Which project did I spend most
+            time on last week?"
+            <br />
+            <strong>⏰ Log Time:</strong> "Log 3 hours to AI POC for backend
+            development today"
+            <br />
+            <strong>📈 Reports:</strong> "Show my timesheet for this week"
+            <br /><br />
+            What would you like to know?
+          </div>
+        </div>
+      </div>
+
+      <div class="suggestions">
+        <h4>Quick Actions</h4>
+        <div class="suggestion-chips">
+          <div
+            class="suggestion-chip"
+            onclick="sendSuggestion('Which project did I spend most time on last week?')"
+          >
+            📊 Top project last week
+          </div>
+          <div
+            class="suggestion-chip"
+            onclick="sendSuggestion('Show my projects')"
+          >
+            📋 Show projects
+          </div>
+          <div
+            class="suggestion-chip"
+            onclick="sendSuggestion('Log 2 hours to AI POC for development work today')"
+          >
+            ⏰ Log time example
+          </div>
+          <div
+            class="suggestion-chip"
+            onclick="sendSuggestion('Show my timesheet for today')"
+          >
+            📅 Today\'s timesheet
+          </div>
+        </div>
+      </div>
+
+      <div class="input-container">
+        <input
+          type="text"
+          class="input-box"
+          id="messageInput"
+          placeholder="Ask a question or log time..."
+          onkeypress="handleKeyPress(event)"
+        />
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+          Send
+        </button>
+      </div>
+    </div>
+
+    <script>
+      const API_BASE = "http://localhost:3000";
+
+      // Conversation history for context
+      let conversationHistory = [];
+
+      function addToConversationHistory(userMessage, assistantResponse) {
+        conversationHistory.push({
+          role: "user",
+          content: userMessage,
+          timestamp: new Date().toISOString(),
+        });
+
+        conversationHistory.push({
+          role: "assistant",
+          content: assistantResponse,
+          timestamp: new Date().toISOString(),
+        });
+
+        // Keep only last 10 exchanges (20 messages) to prevent token overflow
+        if (conversationHistory.length > 20) {
+          conversationHistory = conversationHistory.slice(-20);
+        }
+      }
+
+      function getConversationContext() {
+        // Return last 6 messages (3 exchanges) for context
+        return conversationHistory.slice(-6);
+      }
+
+      function addMessage(
+        content,
+        isUser = false,
+        isError = false,
+        isSuccess = false
+      ) {
+        const chatContainer = document.getElementById("chatContainer");
+        const messageDiv = document.createElement("div");
+        messageDiv.className = `message ${isUser ? "user" : "bot"}`;
+
+        const contentDiv = document.createElement("div");
+        contentDiv.className = "message-content";
+        if (isError) contentDiv.className += " error-message";
+        if (isSuccess) contentDiv.className += " success-message";
+
+        contentDiv.innerHTML = content;
+        messageDiv.appendChild(contentDiv);
+        chatContainer.appendChild(messageDiv);
+
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+      }
+
+      function showLoading() {
+        const loadingContent = `
+                <div class="loading">
+                    <span>Thinking</span>
+                    <div class="loading-dots">
+                        <div class="loading-dot"></div>
+                        <div class="loading-dot"></div>
+                        <div class="loading-dot"></div>
+                    </div>
+                </div>
+            `;
+        addMessage(loadingContent);
+        return document.querySelector(".chat-container .message:last-child");
+      }
+
+      function removeMessage(messageElement) {
+        if (messageElement && messageElement.parentNode) {
+          messageElement.parentNode.removeChild(messageElement);
+        }
+      }
+
+      async function sendMessage() {
+        const input = document.getElementById("messageInput");
+        const sendBtn = document.getElementById("sendBtn");
+        const message = input.value.trim();
+
+        if (!message) return;
+
+        // Add user message
+        addMessage(message, true);
+        input.value = "";
+        sendBtn.disabled = true;
+
+        // Show loading
+        const loadingMessage = showLoading();
+
+        try {
+          // Determine if this is a time logging request or a question
+          const isTimeLogging =
+            message.toLowerCase().includes("log") ||
+            message.toLowerCase().includes("worked") ||
+            message.toLowerCase().includes("spent") ||
+            /\d+\s*(hours?|hrs?|h)\s/i.test(message);
+
+          let response;
+          if (isTimeLogging) {
+            // Log time entry with conversation context
+            response = await fetch(`${API_BASE}/log`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                description: message,
+                conversationHistory: getConversationContext(),
+              }),
+            });
+          } else if (
+            message.toLowerCase().includes("project") &&
+            !message.toLowerCase().includes("time")
+          ) {
+            // Get projects
+            response = await fetch(`${API_BASE}/projects`);
+          } else if (message.toLowerCase().includes("timesheet")) {
+            // Get timesheet
+            const today = new Date().toISOString().split("T")[0];
+            response = await fetch(`${API_BASE}/timesheet?date=${today}`);
+          } else {
+            // Ask question with conversation context
+            response = await fetch(`${API_BASE}/ask`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                question: message,
+                conversationHistory: getConversationContext(),
+              }),
+            });
+          }
+
+          const data = await response.json();
+
+          // Remove loading message
+          removeMessage(loadingMessage);
+
+          if (response.ok) {
+            handleSuccessResponse(data, isTimeLogging, message);
+          } else {
+            const errorMsg = `❌ <strong>Error:</strong> ${data.error}<br><br>${
+              data.message || ""
+            }`;
+            addMessage(errorMsg, false, true);
+            // Add error to conversation history
+            addToConversationHistory(
+              message,
+              `Error: ${data.error}${data.message ? ". " + data.message : ""}`
+            );
+          }
+        } catch (error) {
+          removeMessage(loadingMessage);
+          const errorMsg = `❌ <strong>Connection Error:</strong> ${error.message}`;
+          addMessage(errorMsg, false, true);
+          // Add connection error to conversation history
+          addToConversationHistory(
+            message,
+            `Connection Error: ${error.message}`
+          );
+        }
+
+        sendBtn.disabled = false;
+      }
+
+      function handleSuccessResponse(data, isTimeLogging, originalMessage) {
+        let assistantResponse = "";
+
+        if (isTimeLogging) {
+          // Time logging response
+          if (data.success) {
+            const content = `
+                        ✅ <strong>Time logged successfully!</strong><br><br>
+                        <strong>Project:</strong> ${data.entry.project}<br>
+                        <strong>Task:</strong> ${data.entry.task}<br>
+                        <strong>Hours:</strong> ${data.entry.hours}h<br>
+                        <strong>Date:</strong> ${data.entry.date}<br>
+                        <strong>Notes:</strong> ${data.entry.notes}<br>
+                        <strong>Entry ID:</strong> ${data.entry.id}
+                    `;
+            addMessage(content, false, false, true);
+            assistantResponse = `Time logged successfully: ${data.entry.hours}h on ${data.entry.project} - ${data.entry.task} (${data.entry.date}). Notes: ${data.entry.notes}. Entry ID: ${data.entry.id}`;
+          } else {
+            const errorMsg = `❌ <strong>Failed to log time:</strong> ${data.error}`;
+            addMessage(errorMsg, false, true);
+            assistantResponse = `Failed to log time: ${data.error}`;
+          }
+        } else if (data.deletedEntry) {
+          // Successful delete response
+          const content = `
+                    ✅ <strong>Time entry deleted successfully!</strong><br><br>
+                    <strong>Project:</strong> ${data.deletedEntry.project}<br>
+                    <strong>Task:</strong> ${data.deletedEntry.task}<br>
+                    <strong>Hours:</strong> ${data.deletedEntry.hours}h<br>
+                    <strong>Date:</strong> ${data.deletedEntry.date}<br>
+                    <strong>Notes:</strong> ${data.deletedEntry.notes}<br>
+                    <strong>Entry ID:</strong> ${data.deletedEntry.id}
+                `;
+          addMessage(content, false, false, true);
+          assistantResponse = `Time entry deleted successfully: ${data.deletedEntry.hours}h on ${data.deletedEntry.project} - ${data.deletedEntry.task} (${data.deletedEntry.date}). Entry ID: ${data.deletedEntry.id}`;
+        } else if (data.success === false && data.message) {
+          // Failed delete response
+          const errorMsg = `❌ <strong>Delete failed:</strong> ${data.message}`;
+          addMessage(errorMsg, false, true);
+          assistantResponse = `Delete failed: ${data.message}`;
+        } else if (data.projects) {
+          // Projects response
+          const projectsList = data.projects
+            .map(
+              (p) =>
+                `• <strong>${p.name}</strong> (${p.client}) - ${
+                  p.active ? "✅ Active" : "❌ Inactive"
+                }`
+            )
+            .join("<br>");
+          const content = `📋 <strong>Your Projects (${data.projects.length}):</strong><br><br>${projectsList}`;
+          addMessage(content);
+          assistantResponse = `Listed ${
+            data.projects.length
+          } projects: ${data.projects.map((p) => p.name).join(", ")}`;
+        } else if (data.entries) {
+          // Timesheet response
+          const entriesList = data.entries
+            .map(
+              (e) =>
+                `• <strong>${e.project}</strong> - ${e.task}: ${
+                  e.hours
+                }h<br>  📝 ${e.notes || "No notes"}`
+            )
+            .join("<br>");
+          const content = `📅 <strong>Timesheet Summary:</strong><br><br><strong>Total Hours:</strong> ${
+            data.totalHours
+          }h<br><strong>Total Entries:</strong> ${data.totalEntries}<br><br>${
+            entriesList || "No entries found"
+          }`;
+          addMessage(content);
+          assistantResponse = `Timesheet summary: ${data.totalHours}h total across ${data.totalEntries} entries`;
+        } else if (data.answer) {
+          // Question response
+          const topProjects = data.data.topProjects
+            .map((p) => `• ${p.project}: ${p.hours}h`)
+            .join("<br>");
+
+          const content = `
+                    🎯 <strong>AI Analysis:</strong><br><br>
+                    ${data.answer}<br><br>
+                    📊 <strong>Quick Summary:</strong><br>
+                    <strong>Period:</strong> ${data.data.dateRange}<br>
+                    <strong>Total Hours:</strong> ${data.data.totalHours}h<br>
+                    <strong>Total Entries:</strong> ${data.data.totalEntries}<br><br>
+                    <strong>Top Projects:</strong><br>
+                    ${topProjects}
+                `;
+          addMessage(content);
+          assistantResponse = data.answer;
+        }
+
+        // Add to conversation history
+        if (assistantResponse) {
+          addToConversationHistory(originalMessage, assistantResponse);
+        }
+      }
+
+      function handleKeyPress(event) {
+        if (event.key === "Enter") {
+          sendMessage();
+        }
+      }
+
+      function sendSuggestion(suggestion) {
+        document.getElementById("messageInput").value = suggestion;
+        sendMessage();
+      }
+
+      // Test connection on load
+      window.onload = async function () {
+        try {
+          const response = await fetch(`${API_BASE}/health`);
+          if (!response.ok) {
+            addMessage(
+              "❌ <strong>Connection Error:</strong> Unable to connect to the API server. Make sure it's running on localhost:3000",
+              false,
+              true
+            );
+          }
+        } catch (error) {
+          addMessage(
+            "❌ <strong>Connection Error:</strong> Unable to connect to the API server. Make sure it's running on localhost:3000",
+            false,
+            true
+          );
+        }
+      };
+    </script>
+  </body>
+</html>
