@@ -245,6 +245,31 @@ This system provides **3 different ways** to interact with your Harvest timeshee
 
 ### Claude Desktop Integration
 
+**Important:** The included `claude_desktop_config.json` file contains placeholder values. For Claude Desktop integration to work, you need to update it with your real credentials.
+
+#### Option 1: Update the included config file (Recommended)
+
+1. Open `claude_desktop_config.json` in this project
+2. Replace placeholder values with your actual credentials:
+   ```json
+   {
+     "mcpServers": {
+       "harvest": {
+         "command": "node",
+         "args": ["/absolute/path/to/your/HarvestMCP/dist/index.js"],
+         "env": {
+           "HARVEST_ACCOUNT_ID": "your_actual_account_id",
+           "HARVEST_ACCESS_TOKEN": "your_actual_access_token",
+           "OPENAI_API_KEY": "your_actual_openai_key"
+         }
+       }
+     }
+   }
+   ```
+3. Copy the contents to your Claude Desktop config file
+
+#### Option 2: Direct Claude Desktop config
+
 Add this configuration to your Claude Desktop config file:
 
 **On macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
@@ -257,14 +282,19 @@ Add this configuration to your Claude Desktop config file:
       "args": ["/path/to/your/HarvestMCP/dist/index.js"],
       "env": {
         "HARVEST_ACCOUNT_ID": "your_harvest_account_id",
-        "HARVEST_ACCESS_TOKEN": "your_harvest_access_token"
+        "HARVEST_ACCESS_TOKEN": "your_harvest_access_token",
+        "OPENAI_API_KEY": "your_openai_api_key"
       }
     }
   }
 }
 ```
 
-**Note:** Replace the path and credentials above with your actual values.
+**Notes:**
+
+- Replace the path and credentials above with your actual values
+- The project's `claude_desktop_config.json` is in `.gitignore` to prevent committing real credentials
+- If you only use the HTTP API/Web Frontend, you don't need to configure this file
 
 ### Natural Language Examples
 
