@@ -391,13 +391,19 @@ class HarvestMCPServer {
       const parsedEntry =
         await this.openaiService.processNaturalLanguageTimeEntry(description);
 
-      // Now use the parsed data to log time using the existing logTime logic
+      // Check if this is a multi-day entry
+      if (parsedEntry.isMultiDay && parsedEntry.dates.length > 1) {
+        return await this.logMultiDayTime(parsedEntry);
+      }
+
+      // Single day entry - use existing logic
+      const hoursPerDay = parsedEntry.hours_per_day;
       return await this.logTime({
         project_name: parsedEntry.project_name,
         task_name: parsedEntry.task_name,
-        hours: parsedEntry.hours,
+        hours: hoursPerDay,
         notes: parsedEntry.notes,
-        date: parsedEntry.date,
+        date: parsedEntry.dates[0],
       });
     } catch (error) {
       return {
@@ -411,6 +417,100 @@ class HarvestMCPServer {
         ],
       };
     }
+  }
+
+  private async logMultiDayTime(parsedEntry: any) {
+    const { project_name, task_name, total_hours, notes, dates } = parsedEntry;
+    const hoursPerDay = total_hours / dates.length;
+
+    try {
+      const results = [];
+      const errors = [];
+
+      console.log(
+        `📅 Creating ${dates.length} entries with ${hoursPerDay} hours each`
+      );
+
+      for (const date of dates) {
+        try {
+          const result = await this.logTime({
+            project_name,
+            task_name,
+            hours: hoursPerDay,
+            notes: `${notes} (${date})`,
+            date,
+          });
+          results.push(result);
+        } catch (error) {
+          errors.push(
+            `Failed to create entry for ${date}: ${
+              error instanceof Error ? error.message : "Unknown error"
+            }`
+          );
+        }
+      }
+
+      // Return consolidated result
+      if (errors.length > 0) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `⚠️ Multi-day time entry partially completed:\n\n✅ Successfully created ${
+                results.length
+              } entries\n❌ Failed: ${errors.length}\n\nErrors:\n${errors.join(
+                "\n"
+              )}`,
+            },
+          ],
+        };
+      }
+
+      return {
+        content: [
+          {
+            type: "text",
+            text: `✅ Successfully created ${
+              results.length
+            } time entries from ${dates[0]} to ${
+              dates[dates.length - 1]
+            }\n\n📊 **Summary:**\n- Project: ${project_name}\n- Task: ${task_name}\n- Hours per day: ${hoursPerDay}h\n- Total hours: ${total_hours}h\n- Date range: ${dates.join(
+              ", "
+            )}\n\n💡 Each entry has been logged with the specified hours for each day in the range.`,
+          },
+        ],
+      };
+    } catch (error) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: `❌ Failed to create multi-day time entries: ${
+              error instanceof Error ? error.message : "Unknown error"
+            }`,
+          },
+        ],
+      };
+    }
+  }
+
+  private generateDateRange(fromDate: string, toDate: string): string[] {
+    const dates = [];
+    const start = new Date(fromDate);
+    const end = new Date(toDate);
+
+    // Include weekdays only (Monday to Friday)
+    const current = new Date(start);
+    while (current <= end) {
+      const dayOfWeek = current.getDay();
+      // 1 = Monday, 2 = Tuesday, ..., 5 = Friday (skip weekends)
+      if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+        dates.push(current.toISOString().split("T")[0]);
+      }
+      current.setDate(current.getDate() + 1);
+    }
+
+    return dates;
   }
 
   private async getTimesheet(args: any) {

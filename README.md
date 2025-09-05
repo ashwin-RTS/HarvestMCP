@@ -1,66 +1,102 @@
-# Harvest Timesheet MCP Server
+# Harvest AI Timesheet Assistant
 
-A sophisticated Model Context Protocol (MCP) server that provides natural language interface to interact with Harvest timesheet API. This server enables AI assistants to manage timesheets, projects, and time tracking through conversational commands.
+A comprehensive AI-powered timesheet management system that provides both a modern web interface and MCP server for natural language time tracking with Harvest API integration.
 
-## Features
+## 🌟 Key Features
 
-### 🤖 AI-Powered Natural Language Tools
+### 🤖 Advanced Natural Language Processing
 
-- **Natural Language Time Logging**: Describe your work in plain English and AI will extract project, task, hours, and notes
-- **Conversational Context**: Maintain conversation history for natural follow-up questions like "Delete that entry" or "How many hours was that?"
-- **Intelligent Time Summaries**: AI-generated insights about your time tracking patterns
-- **Smart Project/Task Matching**: Fuzzy matching finds the right project even with partial names
-- **Intelligent Routing**: AI automatically detects whether you want to log time, delete entries, or ask questions
+- **Smart Date Parsing**: Understands complex date ranges like "Monday to Thursday", "this week", "last 3 days"
+- **Multi-day Time Logging**: Automatically distributes hours across date ranges
+- **Intelligent Project/Task Matching**: Fuzzy matching finds projects even with partial names
+- **Conversational Context**: Maintains conversation history for natural follow-ups
+- **Comprehensive Command Support**: Over 50+ natural language command patterns supported
 
-### 🕐 Time Management Tools
+### 🎯 Core Capabilities
 
-- **Natural Language Log**: Use plain English to log time - "Worked 3 hours on AI POC backend development yesterday"
-- **Ask Time Questions**: Get AI-powered insights - "Which project did I spend the most time on last week?"
-- **Log Time**: Record time entries with structured parameters
-- **Get Timesheet**: View current day's time entries
-- **Edit Time Entry**: Modify existing time entries
-- **Delete Time Entry**: Remove time entries
-- **Time Summary**: Get time summaries for date ranges
+- **Time Entry Management**: Log, edit, delete, and query time entries
+- **Multi-day Operations**: "Add 10 hours to AI POC from Monday to Thursday"
+- **Smart Analytics**: AI-powered insights and reporting
+- **Project Management**: List, analyze, and manage project time allocation
+- **Real-time Web Interface**: Modern dark theme with instant feedback
 
-### 📊 Project & Task Tools
+### � Technical Features
 
-- **List Projects**: View available projects you can track time against
-- **Get Project Details**: Detailed information about specific projects
-- **List Tasks**: View tasks available for projects
-- **Project Time Summary**: Get time totals per project
-
-### 👤 User Management Tools
-
-- **User Profile**: Get your user information and preferences
-- **User Statistics**: Get your time tracking statistics
-
-### 📈 Reporting Tools
-
-- **Daily Summary**: Summary of today's time entries
-- **Weekly Summary**: Time summary for the current week
-- **Time Report**: Generate time reports for date ranges
+- **TypeScript/Node.js Backend**: Robust API server with comprehensive error handling
+- **OpenAI Integration**: GPT-3.5-turbo for natural language processing
+- **Chrono-node Date Parsing**: Advanced date understanding capabilities
+- **MCP Protocol Support**: Compatible with Claude Desktop and other MCP clients
+- **RESTful API**: Full HTTP API for web interface integration
 
 ## Installation & Setup
 
 ### Prerequisites
 
-- Node.js 18 or higher
-- Harvest account with API access
-- Harvest Personal Access Token
-- OpenAI API key (optional - system works with mock AI service)
+- **Node.js 20.18.0 or higher** (tested with v20.18.0)
+- **npm** (comes with Node.js)
+- **jq** (optional but recommended for terminal usage) - Install with `brew install jq` (macOS) or `apt-get install jq` (Ubuntu)
+- **Harvest account** with API access
+- **Harvest Personal Access Token** and Account ID
+- **OpenAI API key** (optional - system works with mock AI service)
+- **Git** (for cloning the repository)
+
+#### Getting Harvest API Credentials
+
+1. **Log into your Harvest account**
+2. **Go to Developers → Personal Access Tokens**
+3. **Create a new token** with the following permissions:
+   - Time entries: Read/Write
+   - Projects: Read
+   - Tasks: Read
+   - Users: Read
+4. **Copy your Account ID** (found in the API documentation section)
+5. **Copy your Personal Access Token**
+
+#### Getting OpenAI API Key (Optional)
+
+1. **Visit:** https://platform.openai.com/api-keys
+2. **Create a new API key**
+3. **Copy the key** (starts with `sk-proj-...` or `sk-...`)
+4. **Note:** Set to `"mock"` in `.env` file to use built-in AI simulation instead
 
 ### Installation
 
-```bash
-# Clone the repository (if needed)
-cd HarvestMCP
+1. **Clone the repository:**
 
-# Install dependencies
-npm install
+   ```bash
+   git clone <repository-url>
+   cd HarvestMCP
+   ```
 
-# Build the TypeScript files
-npm run build
-```
+2. **Install dependencies:**
+
+   ```bash
+   npm install
+   ```
+
+3. **Create environment file:**
+
+   ```bash
+   cp .env.example .env
+   # OR create .env file manually (see Configuration section below)
+   ```
+
+4. **Build the TypeScript files:**
+
+   ```bash
+   npm run build
+   ```
+
+5. **Verify installation:**
+
+   ```bash
+   # Automated setup verification
+   ./setup-check.sh
+
+   # Manual tests
+   npm test                # Test core functionality
+   npm run test-ai         # Test AI features
+   ```
 
 ### Configuration
 
@@ -1037,12 +1073,69 @@ PORT=3001 node api-server.mjs
 
 ```bash
 # Clean rebuild
+rm -rf dist/ node_modules/
+npm install
+npm run build
+```
+
+## 🐛 Troubleshooting
+
+### Common Setup Issues
+
+#### 1. Missing Dependencies Error
+
+```bash
+# Error: Cannot find module '@modelcontextprotocol/sdk'
+npm install
+
+# Error: TypeScript compiler not found
+npm install -g typescript
+# OR use npx
+npx tsc
+```
+
+#### 2. Environment Variables Not Loading
+
+```bash
+# Verify .env file exists and has correct format
+cat .env
+
+# Make sure no spaces around = signs
+# ❌ HARVEST_ACCOUNT_ID = 123456
+# ✅ HARVEST_ACCOUNT_ID=123456
+```
+
+#### 3. Permission Errors on macOS/Linux
+
+```bash
+# Fix node permissions if needed
+sudo chown -R $(whoami) ~/.npm
+sudo chown -R $(whoami) /usr/local/lib/node_modules
+```
+
+#### 4. TypeScript Compilation Errors
+
+```bash
+# Check TypeScript version
+npx tsc --version
+
+# Force clean rebuild
+rm -rf dist/
+npx tsc --build --force
+```
+
+### Runtime Issues
+
+#### 1. Server Won't Start (Port Already in Use)
+
 rm -rf dist/
 npm run build
 
 # Check for TypeScript errors
+
 npx tsc --noEmit
-```
+
+````
 
 #### 6. CORS Issues (Web Frontend)
 
@@ -1063,9 +1156,57 @@ curl -v -X POST http://localhost:3000/ask \
 
 # Check API server logs
 # Look at the terminal where you ran `node api-server.mjs`
+````
+
+## Getting Help
+
+### Documentation
+
+- **[SYSTEM_FLOW.md](./SYSTEM_FLOW.md)** - Complete system architecture diagrams
+- **[TERMINAL_USAGE.md](./TERMINAL_USAGE.md)** - Advanced terminal workflows
+- **[CONVERSATION_CURL_EXAMPLES.md](./CONVERSATION_CURL_EXAMPLES.md)** - curl conversation examples
+
+### Testing Your Setup
+
+```bash
+# Test Harvest API connection
+npm test
+
+# Test natural language features
+npm run test-ai
+
+# Test question answering
+npm run test-question
+
+# Test HTTP API endpoints
+curl http://localhost:3000/health
 ```
 
-### Getting Help
+### Performance Notes
+
+- Harvest API: 100 requests per 15 seconds per account
+- OpenAI API: Pay-per-use (set to "mock" to avoid costs)
+- Memory usage: ~50MB for HTTP server + MCP server
+
+### Common Use Cases
+
+1. **Daily time tracking**: Log hours as you work
+2. **Weekly reporting**: Ask "How many hours did I work this week?"
+3. **Project analysis**: "Which project am I spending the most time on?"
+4. **Time entry management**: "Delete today's entries", "Update that entry"
+
+### Support
+
+If you encounter issues:
+
+1. Check the troubleshooting section above
+2. Verify your `.env` configuration
+3. Test with `npm test` command
+4. Check server logs for detailed error messages
+
+---
+
+**Happy time tracking! 🕐✨**
 
 - **401 Unauthorized**: Check your Account ID and Access Token
 - **403 Forbidden**: You don't have permission for that endpoint
