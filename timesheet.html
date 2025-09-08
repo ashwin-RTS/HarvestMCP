@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Harvest Timesheet Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            bg: "#0a0a0a",
+                            card: "#151515",
+                            border: "#2a2a2a",
+                            text: "#ffffff",
+                            muted: "#888888",
+                            input: "#1a1a1a",
+                        },
+                    },
+                },
+            },
+        };
+    </script>
+    <style>
+        @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap");
+        * { font-family: "Inter", sans-serif; }
+        body { background: #0a0a0a; color: white; }
+        
+        .status-active { color: #10b981; }
+        .status-inactive { color: #ef4444; }
+        .status-paused { color: #f59e0b; }
+        
+        .edit-restricted { 
+            opacity: 0.6; 
+            pointer-events: none; 
+            background-color: #2a2a2a; 
+        }
+        
+        .loading { opacity: 0.7; }
+        
+        .error-message {
+            background-color: #7f1d1d;
+            border-color: #dc2626;
+            color: #fca5a5;
+        }
+        
+        .success-message {
+            background-color: #064e3b;
+            border-color: #059669;
+            color: #86efac;
+        }
+    </style>
+</head>
+<body class="bg-dark-bg text-dark-text min-h-screen">
+    <div class="max-w-7xl mx-auto p-4">
+        <!-- Header -->
+        <div class="bg-dark-card rounded-lg p-6 mb-6 border border-dark-border">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-semibold mb-2">📊 Timesheet Management</h1>
+                    <p class="text-dark-muted">Manage your time entries with AI assistance</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div id="userRole" class="px-3 py-1 bg-blue-600 text-white rounded-full text-sm">
+                        User
+                    </div>
+                    <button onclick="window.location.href='/'" class="px-4 py-2 bg-dark-input border border-dark-border rounded-lg hover:bg-gray-700 transition-colors">
+                        🤖 AI Chat
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Week Navigation & Status -->
+        <div class="bg-dark-card rounded-lg p-6 mb-6 border border-dark-border">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-4">
+                    <button id="prevWeek" class="px-3 py-2 bg-dark-input border border-dark-border rounded hover:bg-gray-700 transition-colors">
+                        ← Previous
+                    </button>
+                    <div>
+                        <h2 id="weekDisplay" class="text-lg font-semibold">Week of September 1, 2025</h2>
+                        <p id="weekStatus" class="text-sm text-dark-muted">Current Week - Editable</p>
+                    </div>
+                    <button id="nextWeek" class="px-3 py-2 bg-dark-input border border-dark-border rounded hover:bg-gray-700 transition-colors">
+                        Next →
+                    </button>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div id="totalHours" class="text-lg font-semibold">
+                        Total: <span class="text-green-400">0.0h</span>
+                    </div>
+                    <button id="refreshData" class="px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">
+                        🔄 Refresh
+                    </button>
+                </div>
+            </div>
+
+            <!-- Edit Restriction Notice -->
+            <div id="editRestrictionNotice" class="hidden mb-4 p-4 border rounded-lg error-message">
+                <p class="font-semibold">⚠️ Editing Restricted</p>
+                <p class="text-sm mt-1">You cannot edit submitted timesheets. Please contact an admin for changes to previous weeks.</p>
+            </div>
+        </div>
+
+        <!-- Project Status Legend -->
+        <div class="bg-dark-card rounded-lg p-4 mb-6 border border-dark-border">
+            <h3 class="text-sm font-semibold mb-3">Project Status Legend</h3>
+            <div class="flex items-center gap-6 text-sm">
+                <div class="flex items-center gap-2">
+                    <span class="status-active">✅</span>
+                    <span>Active Projects</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="status-inactive">❌</span>
+                    <span>Inactive/Archived</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="status-paused">⏸️</span>
+                    <span>Temporarily Disabled</span>
+                </div>
+                <div class="ml-auto">
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" id="showInactive" class="rounded">
+                        <span>Show Inactive Projects</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Timesheet Grid -->
+        <div class="bg-dark-card rounded-lg p-6 border border-dark-border">
+            <!-- Loading State -->
+            <div id="loadingState" class="text-center py-12">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-400 mx-auto mb-4"></div>
+                <p class="text-dark-muted">Loading timesheet data...</p>
+            </div>
+
+            <!-- Error State -->
+            <div id="errorState" class="hidden text-center py-12">
+                <div class="text-red-400 mb-4">
+                    <svg class="w-16 h-16 mx-auto" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                    </svg>
+                </div>
+                <h3 class="text-lg font-semibold mb-2">Failed to Load Data</h3>
+                <p class="text-dark-muted mb-4" id="errorMessage">Unable to connect to the server. Please try again.</p>
+                <button onclick="loadTimesheetData()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">
+                    Try Again
+                </button>
+            </div>
+
+            <!-- Timesheet Table -->
+            <div id="timesheetTable" class="hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold">Time Entries</h3>
+                    <div class="flex items-center gap-2">
+                        <button id="bulkEditBtn" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors">
+                            ✏️ Bulk Edit
+                        </button>
+                        <button id="addEntryBtn" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">
+                            ➕ Add Entry
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter and Search -->
+                <div class="mb-4 flex items-center gap-4">
+                    <input type="text" id="searchFilter" placeholder="Search projects, tasks, or notes..." 
+                           class="flex-1 px-3 py-2 bg-dark-input border border-dark-border rounded text-white placeholder-gray-400">
+                    <select id="projectFilter" class="px-3 py-2 bg-dark-input border border-dark-border rounded text-white">
+                        <option value="">All Projects</option>
+                    </select>
+                    <select id="dayFilter" class="px-3 py-2 bg-dark-input border border-dark-border rounded text-white">
+                        <option value="">All Days</option>
+                        <option value="monday">Monday</option>
+                        <option value="tuesday">Tuesday</option>
+                        <option value="wednesday">Wednesday</option>
+                        <option value="thursday">Thursday</option>
+                        <option value="friday">Friday</option>
+                        <option value="saturday">Saturday</option>
+                        <option value="sunday">Sunday</option>
+                    </select>
+                </div>
+
+                <!-- Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-dark-border">
+                                <th class="text-left py-3 px-4 font-semibold">
+                                    <input type="checkbox" id="selectAll" class="rounded">
+                                </th>
+                                <th class="text-left py-3 px-4 font-semibold">Date</th>
+                                <th class="text-left py-3 px-4 font-semibold">Project</th>
+                                <th class="text-left py-3 px-4 font-semibold">Task</th>
+                                <th class="text-left py-3 px-4 font-semibold">Hours</th>
+                                <th class="text-left py-3 px-4 font-semibold">Notes</th>
+                                <th class="text-left py-3 px-4 font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="timesheetBody">
+                            <!-- Dynamic content will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="hidden text-center py-12">
+                    <div class="text-gray-400 mb-4">
+                        <svg class="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-semibold mb-2">No Time Entries</h3>
+                    <p class="text-dark-muted mb-4">No time entries found for this week. Start by adding your first entry!</p>
+                    <button onclick="showAddEntryModal()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">
+                        Add First Entry
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Messages -->
+        <div id="messageContainer" class="fixed top-4 right-4 space-y-2 z-50">
+            <!-- Dynamic messages will appear here -->
+        </div>
+    </div>
+
+    <!-- Add/Edit Entry Modal -->
+    <div id="entryModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-dark-card rounded-lg p-6 w-full max-w-md border border-dark-border">
+            <h3 id="modalTitle" class="text-lg font-semibold mb-4">Add Time Entry</h3>
+            <form id="entryForm">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Date</label>
+                        <input type="date" id="entryDate" required 
+                               class="w-full px-3 py-2 bg-dark-input border border-dark-border rounded text-white">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Project</label>
+                        <select id="entryProject" required 
+                                class="w-full px-3 py-2 bg-dark-input border border-dark-border rounded text-white">
+                            <option value="">Select a project...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Task</label>
+                        <select id="entryTask" required 
+                                class="w-full px-3 py-2 bg-dark-input border border-dark-border rounded text-white">
+                            <option value="">Select a task...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Hours</label>
+                        <input type="number" id="entryHours" step="0.25" min="0" max="24" required 
+                               class="w-full px-3 py-2 bg-dark-input border border-dark-border rounded text-white">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Notes (Optional)</label>
+                        <textarea id="entryNotes" rows="3" 
+                                  class="w-full px-3 py-2 bg-dark-input border border-dark-border rounded text-white resize-none"></textarea>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 mt-6">
+                    <button type="button" onclick="closeEntryModal()" 
+                            class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" id="saveEntryBtn"
+                            class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">
+                        Save Entry
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="timesheet.js"></script>
+</body>
+</html>
